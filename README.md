@@ -1,32 +1,87 @@
 # Awesome ACEBOTT
 
-**See what your QD003 sees.** Add a live K210 camera feed to the ACEBOTT iOS app, tune line following on your own floor, and drive with the infrared remote. One ESP32 sketch keeps those activities together, so switching from a colour game to a paper track takes a tap.
+We had a working robot car, an iPhone and a new AI camera. We wanted to press **Camera** in the ACEBOTT app, see the same red card the robot could see and watch it follow the card across the floor. After we uploaded a camera lesson, the car’s Wi-Fi disappeared. We couldn’t even drive it with the joystick.
 
-[Download the latest release](https://github.com/sebastianfurth/awesome-acebott/releases/latest) · [Deutsch](README.de.md) · [Quick start](EN.md) · [Report an issue](https://github.com/sebastianfurth/awesome-acebott/issues/new)
+This is the story of getting our family’s car working again and bringing the activities we liked into one program. It’s an independent project for the **ACEBOTT QD001 with the QD003 AI Vision expansion**.
 
-<img src="docs/dashboard.png" width="238" align="right" alt="English dashboard preview with simulated readings. The camera reports red and only the centre sensor sees the dark line.">
+[Our setup](#our-setup) · [What went wrong](#what-went-wrong) · [What we changed](#what-we-changed) · [Installation](#installation) · [First drive](#first-drive) · [Troubleshooting](#troubleshooting) · [Deutsch](README.de.md)
 
-## What you can do
+## Our setup
 
-- **Watch the robot think.** Open the camera in Smart Car to see the K210 image, detection boxes, three floor indicators and requested camera angle.
-- **Build a track.** Open [Strecke.html](Strecke.html) from the extracted ZIP, print the straight and curved sections at actual size on A4, tape them together and watch the sensor readings change as you slide the paper under the car.
-- **Play follow-the-card.** Move a red or blue card slowly away. The ESP32 can find the card in a small copy of the image when the camera misses it.
-- **Add a junction.** A wide stripe marks the crossing. Show an arrow to choose a direction in the experimental combined mode.
-- **Listen to detections.** The offline dashboard supports English, Deutsch, Français, Español and Italiano. Voice output uses the browser on your phone or tablet.
+We tried the car indoors under ordinary room lighting. Our test track was a black stripe on white paper. We used coloured cards for following and the supplied traffic signs for direction tests.
 
-The preview uses simulated readings. This independent family project was built around one QD003 V2 and the iOS app. The original camera models stay on the SD card.
+| What we used | What it does |
+| --- | --- |
+| [ACEBOTT QD001 Smart Car Starter Kit](https://acebott.com/stem-kits/explorer-series/acebott-omni-wheel-car-robot-starter-kit-collection/) with ESP32-Car-Shield **V2.0** | The ESP32 runs the car program, creates the Wi-Fi network and controls the wheels and tilt servo. Three infrared sensors underneath read the track. A separate IR receiver listens to the handheld remote. |
+| [ACEBOTT QD003 AI Vision Expansion](https://acebott.com/stem-kits/explorer-series/qd003-steam-ai-vision-car-for-kids/) | Our K210 camera has a GC2145 sensor, a small display and an SD card. It recognises objects locally and sends results to the ESP32 over a four-wire cable. |
+| [ACEBOTT app](https://acebott.com/software/) on an iPhone | We joined the car’s Wi-Fi and selected **Smart Car**. This gave us the joystick, mode buttons, camera window and tilt slider. |
+| [ACECode](https://acebott.com/acecode/) and the [official tutorial downloads](https://acebott.com/tutorial/) | We started with the manufacturer’s lessons. The code comparison below uses the English QD003 V2 Arduino example `8.APP_Control` from tutorial V1.2. |
 
-<br clear="right">
+**Which camera do you have?** The [ACEBOTT assembly videos](https://acebott.com/assembly-videos/) show the QD001 base, QD002 ESP32 Cam and QD003 AI Vision as separate builds. This project uses the QD003. You don’t need to add the QD002 to get the video feed described here.
 
-[Compatibility](#compatibility) · [Installation](#installation) · [First drive](#first-drive) · [Dashboard](#dashboard) · [Changes from stock](#changes-from-stock) · [Troubleshooting](#troubleshooting) · [Development](#development)
+## What went wrong
+
+These are the symptoms we saw on our car, from the first upload through the early test builds. Some came from switching programs, some depended on our wiring or lighting, and others showed up while we were tuning the software.
+
+### We lost the app after uploading a camera lesson
+
+The phone could no longer find `ESP32_QD003`. A lesson upload replaces the program running on the ESP32. The car needs a program that starts the Wi-Fi network and listens for app commands. We had treated the camera lesson like an add-on. Getting app control back became the first job.
+
+### The camera could see things we couldn’t see on the phone
+
+The K210 display showed the room, but the app’s camera window was white. Our first diagnostic view showed crosshairs and floor readings. That proved the app could display a stream. The original QD003 sketch still only received detection data from the K210, so it had no camera frames to show.
+
+At one point even the camera display and its power LED went dark. Reseating the cable with the power off brought them back. That was a useful check before changing any more software.
+
+### A box around the card didn’t mean the car would follow it
+
+The joystick drove the car normally. In follow mode the motors sometimes hummed, the car moved a few centimetres and then stopped. We could still see a box around the card on the K210. We needed to check the camera reports and the wheel commands separately.
+
+Indoor light made it harder to tell what the camera was tracking. The image sometimes looked green, a blue card could read almost grey, and a green card could appear on screen without a box. On a shiny red card, the camera sometimes tracked the reflection of its own LED. With the LED off, we recorded 64 nearly identical boxes around the card itself.
+
+### The paper track and signs were unreliable
+
+Both classic line buttons sometimes appeared to do nothing. On another run the car started well, then struggled in curves. A stripe that looked black to us barely changed the readings of the two outer sensors on one printout. On a different surface, the centre sensor could see part of the stripe even when it sat under the right sensor.
+
+Direction cards were inconsistent too. In one recording of a single straight-ahead card, the camera fell silent for 1.679 seconds. An early version allowed the same sign to trigger again after 1.6 seconds. A brief detection gap could therefore look like a second instruction.
+
+### The controls didn’t always match what happened
+
+- **Camera tilt.** A full slider sweep sometimes produced tiny movements. The head went down more easily than it came back up. Our servo was plugged into GPIO 26, while the Arduino example used 25. On USB power we measured changing control pulses without seeing the head lift.
+- **Handheld remote.** None of the buttons moved the car. The QD001 tutorial had a separate remote-control lesson, but the QD003 app example didn’t read the receiver.
+- **Speed and feedback.** We found three slider values that the motor library converted to zero. We also wanted a child to be able to hear what the camera recognised and see which floor sensor had found the line.
+
+## What we changed
+
+<a id="changes-from-stock"></a>
+
+We kept the existing iOS app and split the work between the two processors. A small startup extension on the **K210 SD card** lets the original recognition program run and sends a small JPEG when asked. The **ESP32** handles app commands, motor decisions, the remote, video streaming and a local dashboard. That is why a first installation needs both parts.
+
+| Area | Original app lesson | Awesome ACEBOTT |
+| --- | --- | --- |
+| App and Wi-Fi | Each uploaded lesson takes the place of the previous program | One sketch starts the access point and accepts joystick, tracking and camera commands. Stop takes priority. |
+| Camera transport | Recognition data at 115200 baud | Checksummed image and recognition packets at 460800 baud, plus 160 × 120 MJPEG over Wi-Fi |
+| Line tracking | Shared threshold of 2000, two or three sensors by mode | Three filtered readings, per-sensor calibration, separate entry and exit thresholds, different gap handling |
+| Card following | Direct response to camera detections | Two hits to start, smoother steering and a brief starting boost. The ESP32 also looks for red and blue cards and stops after about 320 ms without a target. |
+| Lighting | Standard camera profile | Indoor GC2145 profile, automatic white balance and LED-off requests to reduce reflections |
+| Sign handling | Blocking movement delays | Two matching reports within 1.05 s confirm an arrow. The same arrow stays blocked until it has been absent for more than 2.3 s. No-entry takes priority. |
+| Camera line mode | Fixed requested tilt and short movement pulses | Steering hysteresis and stop after about 320 ms without camera data. Manual tilt exits camera tracking. |
+| Tilt | GPIO 25 and direct angle writes | GPIO 26 on our build, gradual movement, 30–150° range and a centre zone |
+| Recognition | QR, barcode, digits, objects, faces and learned classes | Short-code handling, packet length checks and translated reports for known labels. Models remain unchanged. |
+| Handheld remote | Separate QD001 lesson | Six keys on GPIO 4, hold to drive, stop on signal loss. The app takes priority. |
+| Speed control | The motor library maps inputs 102–104 to zero output | The sketch maps those three inputs to 105 before sending a manual drive command. |
+| Feedback | Recognition results on the K210 | Live sensor readings, calibration and spoken results in five languages on the local dashboard |
+
+### What we could verify
+
+In the finished setup the ESP32 serves the K210 picture to the app’s camera window. A bench test delivered 32 JPEGs in about 7.5 seconds. We also replayed [129 floor readings](tests/messungen.txt) through both tracking modes. The [34 reports from the straight-ahead card](tests/schilder.txt) produced one start in the replay.
+
+We tested the **handheld remote** with simulated pulses. We still need to try the physical handset and check the **servo’s return travel** with charged batteries. The camera models are unchanged. Better handling of a sign after detection cannot make the K210 recognise every distant card. The combined junction mode remains experimental.
 
 ## Compatibility
 
 | Part | Tested configuration |
 | --- | --- |
-| Chassis and controller | ACEBOTT QD001 with ESP32-Car-Shield **V2.0** |
-| Vision expansion | QD003 Vision Module Car V2, K210, GC2145 sensor, removable SD card |
-| Original software | English **QD003 Vision Module Car V2 Tutorial V1.2**, Arduino example `8.APP_Control` |
 | Build tools | Python 3, Arduino ESP32 core **2.0.17**, ESP32 Dev Module, DIO, 4 MB, default partitions |
 | Controls | ACEBOTT Smart Car on iOS, local browser dashboard, experimental QD001 V2 IR remote |
 | Wiring on our car | Tilt servo GPIO **26**, line sensors 35 / 36 / 39, IR receiver 4, camera RX 21 / TX 22 on the ESP32 |
@@ -37,6 +92,8 @@ Check your hardware before installing. The manufacturer's Arduino example uses *
 > Have an adult handle setup. Power off and unplug USB before changing cables or removing the SD card. The head can move during boot. Keep the wheels clear while uploading. For driving, use an open floor away from stairs and leave room behind the car. It can reverse. Watch the robot directly because video lags.
 
 ## Installation
+
+[Download the latest release](https://github.com/sebastianfurth/awesome-acebott/releases/latest) · [Quick start](EN.md) · [Development](#development)
 
 **Upgrading from v1.0 or v1.1?** Keep your working SD card. Back up any local edits, prepare a fresh build and upload only the ESP32 sketch. Reapply your servo pin and custom Wi-Fi password before uploading.
 
@@ -124,6 +181,8 @@ No K210 firmware flash is needed. **To roll back**, restore your SD card backup 
 
 ### Reading the line sensors
 
+Open [Strecke.html](Strecke.html) from the extracted ZIP, print the straight and curved sections at actual size on A4 and tape them together on the floor.
+
 Open [the dashboard](http://192.168.4.1/) while connected to the car. A highlighted tile means dark. Move the paper by hand while the car is stationary.
 
 | Left | Centre | Right | Expected response during classic tracking |
@@ -160,6 +219,10 @@ After about 190 ms without repeats the controller commands a stop. The app takes
 
 ## Dashboard
 
+<img src="docs/dashboard.png" width="238" align="right" alt="English dashboard preview with simulated readings. The camera reports red and only the centre sensor sees the dark line.">
+
+The preview shows simulated readings with only the centre sensor over the dark stripe.
+
 Open **[http://192.168.4.1/](http://192.168.4.1/)** on the car Wi-Fi. The page, translations and controls are stored on the ESP32. No account, external scripts or Internet connection are required for the page.
 
 - **Language** follows the first supported browser preference and falls back to English. Select English, German, French, Spanish or Italian at the top. Each browser remembers its own choice when local storage is available.
@@ -167,21 +230,7 @@ Open **[http://192.168.4.1/](http://192.168.4.1/)** on the car Wi-Fi. The page, 
 - **Start colour test** runs a stationary 30-second test. Close the app first. Try red, green and blue under even lighting.
 - **Live view** uses the [same stream as the app](http://192.168.4.1:82/stream). The angle shows the requested position. The servo provides no position feedback. The K210 draws its own menu and overlay into the image. Changing the page language affects the dashboard and browser speech only.
 
-## Changes from stock
-
-The baseline is the English QD003 V2 Arduino app lesson. Other manufacturer lessons cover some of these activities separately.
-
-| Area | Original app lesson | Awesome ACEBOTT |
-| --- | --- | --- |
-| Camera transport | Recognition data at 115200 baud | Checksummed image and recognition packets at 460800 baud, plus 160 × 120 MJPEG over Wi-Fi |
-| Line tracking | Shared threshold of 2000, two or three sensors by mode | Three filtered readings, per-sensor calibration, separate entry and exit thresholds, different gap handling |
-| Card following | Direct response to camera detections | Two hits to start, smoother steering, brief starting boost and an extra red/blue card detector on the ESP32 |
-| Lighting | Standard camera profile | Indoor GC2145 profile, automatic white balance and LED-off requests to reduce reflections |
-| Sign handling | Blocking movement delays | Timed actions that keep processing commands, duplicate suppression and no-entry priority |
-| Camera line mode | Fixed requested tilt and short movement pulses | Steering hysteresis and stop after about 320 ms without camera data. Manual tilt exits camera tracking. |
-| Tilt | GPIO 25 and direct angle writes | GPIO 26 on our build, gradual movement, 30–150° range and a centre zone |
-| Recognition | QR, barcode, digits, objects, faces and learned classes | Short-code handling, packet length checks and translated reports for known labels. Models remain unchanged. |
-| Controls | Separate IR lesson, app interface | App priority, optional handset operation, browser diagnostics, calibration and voice |
+<br clear="right">
 
 ## Troubleshooting
 
