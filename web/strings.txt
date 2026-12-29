@@ -1,0 +1,101 @@
+key|en|de|fr|es|it
+language|Language|Sprache|Langue|Idioma|Lingua
+camera|Camera|Kamera|Caméra|Cámara|Fotocamera
+live|Live view|Livebild|Vidéo en direct|Vídeo en directo|Video in diretta
+image|Camera feed|Kamerabild|Image de la caméra|Imagen de la cámara|Immagine della fotocamera
+videoHelp|Close the app video first. The overlay shows the three sensors and requested tilt. Crosshairs mean the camera feed is missing.|Zuerst das Video in der App schließen. Unten siehst du die drei Sensoren und den Sollwinkel. Ein Fadenkreuz bedeutet, dass das Kamerabild fehlt.|Ferme d’abord la vidéo dans l’appli. En bas figurent les trois capteurs et l’angle demandé. Une mire indique que le flux vidéo manque.|Cierra primero el vídeo de la app. Abajo verás los tres sensores y el ángulo solicitado. Una mira indica que falta la imagen.|Prima chiudi il video nell’app. In basso vedi i tre sensori e l’angolo richiesto. Un mirino indica che manca il segnale video.
+app|App connected|App verbunden|Appli connectée|App conectada|App connessa
+testing|Colour test in progress|Farbtest läuft|Test des couleurs en cours|Prueba de color en curso|Test dei colori in corso
+ready|Ready|Bereit|Prêt|Listo|Pronto
+waiting|Connecting…|Verbinden…|Connexion…|Conectando…|Connessione…
+lost|Disconnected|Keine Verbindung|Connexion perdue|Sin conexión|Connessione persa
+wifi|Check Wi-Fi|WLAN prüfen|Vérifie le Wi-Fi|Comprueba la red wifi|Controlla il Wi-Fi
+fail|Action failed. Close the app and try again.|Aktion fehlgeschlagen. App schließen und erneut versuchen.|Échec de la commande. Ferme l’appli et réessaie.|No se pudo completar la acción. Cierra la app e inténtalo de nuevo.|Operazione non riuscita. Chiudi l’app e riprova.
+test|Start colour test|Farbtest starten|Tester les couleurs|Probar colores|Prova i colori
+testHelp|Close the app. Hold a red, green or blue card in the centre of the image in even light. The test stops after 30 seconds.|App schließen. Halte eine rote, grüne oder blaue Karte bei gleichmäßigem Licht in die Bildmitte. Der Test endet nach 30 Sekunden.|Ferme l’appli. Place une carte rouge, verte ou bleue au centre de l’image sous un éclairage uniforme. Le test dure 30 secondes.|Cierra la app. Coloca una tarjeta roja, verde o azul en el centro de la imagen con luz uniforme. La prueba dura 30 segundos.|Chiudi l’app. Tieni una carta rossa, verde o blu al centro dell’immagine con luce uniforme. Il test dura 30 secondi.
+unclear|No clear colour|Keine sichere Farbe|Couleur incertaine|Color incierto|Colore incerto
+soundOn|Enable voice|Stimme einschalten|Activer la voix|Activar voz|Attiva voce
+soundOff|Mute voice|Stimme ausschalten|Couper la voix|Desactivar voz|Disattiva voce
+sound|Voice on|Stimme an|Voix activée|Voz activada|Voce attiva
+noVoice|Voice unavailable|Stimme nicht verfügbar|Voix indisponible|Voz no disponible|Voce non disponibile
+help|For other modes, open the app on a second device on the same Wi-Fi. This browser speaks the results.|Für andere Modi die App auf einem zweiten Gerät im Bot-WLAN öffnen. Dieser Browser spricht die Ergebnisse.|Pour les autres modes, ouvre l’appli sur un deuxième appareil connecté au même Wi-Fi. Ce navigateur lit les résultats.|Para otros modos, abre la app en otro dispositivo con la misma red wifi. Este navegador lee los resultados.|Per le altre modalità apri l’app su un secondo dispositivo con lo stesso Wi-Fi. Questo browser legge i risultati.
+sensors|Line sensors|Spursensoren|Capteurs de ligne|Sensores de línea|Sensori di linea
+left|Left|Links|Gauche|Izquierda|Sinistra
+centre|Centre|Mitte|Centre|Centro|Centro
+right|Right|Rechts|Droite|Derecha|Destra
+dark|Dark|Dunkel|Foncé|Oscuro|Scuro
+light|Light|Hell|Clair|Claro|Chiaro
+cal|Calibrate sensors|Sensoren kalibrieren|Étalonner les capteurs|Calibrar sensores|Calibra sensori
+calHelp|Close the app. Keep the car on its wheels. Put all three sensors over the light surface, then across the dark stripe. Hold still for each reading. The remote pauses after the first reading until saved or for 90 seconds.|App schließen. Lass den Bot auf den Rädern stehen. Stelle alle drei Sensoren erst auf den hellen Untergrund, dann quer auf den dunklen Streifen. Bei jeder Messung stillhalten. Nach der ersten Messung pausiert die Fernbedienung bis zum Speichern oder für 90 Sekunden.|Ferme l’appli. Laisse la voiture sur ses roues. Place les trois capteurs sur le fond clair, puis en travers de la bande sombre. Ne bouge pas pendant les mesures. Après la première mesure, la télécommande est suspendue jusqu’à l’enregistrement ou pendant 90 secondes.|Cierra la app. Deja el coche sobre sus ruedas. Coloca los tres sensores sobre el fondo claro y luego sobre la franja oscura en sentido transversal. No lo muevas durante las mediciones. Tras la primera, el mando se pausa hasta guardar o durante 90 segundos.|Chiudi l’app. Lascia l’auto sulle ruote. Posiziona tutti e tre i sensori prima sul fondo chiaro, poi di traverso sulla striscia scura. Non muovere l’auto durante le misure. Dopo la prima, il telecomando resta in pausa fino al salvataggio o per 90 secondi.
+white|1 · Measure light|1 · Hell messen|1 · Mesurer le clair|1 · Medir claro|1 · Misura chiaro
+black|2 · Measure dark|2 · Dunkel messen|2 · Mesurer le foncé|2 · Medir oscuro|2 · Misura scuro
+reset|Restore defaults|Standardwerte wiederherstellen|Rétablir les réglages par défaut|Restaurar valores iniciales|Ripristina valori predefiniti
+confirm|Delete your saved sensor readings?|Eigene Messwerte löschen?|Effacer les mesures enregistrées ?|¿Borrar las mediciones guardadas?|Eliminare le misure salvate?
+custom|Calibrated|Kalibriert|Étalonné|Calibrado|Calibrato
+default|Defaults|Standardwerte|Réglages par défaut|Valores iniciales|Valori predefiniti
+cal0|Measure the light surface first.|Zuerst hellen Untergrund messen.|Mesure d’abord la surface claire.|Mide primero el fondo claro.|Misura prima il fondo chiaro.
+cal1|Light recorded. Now measure dark.|Hell erfasst. Jetzt dunkel messen.|Clair mesuré. Mesure le foncé.|Claro registrado. Ahora mide oscuro.|Chiaro registrato. Ora misura lo scuro.
+cal2|Car moved. Repeat the light reading.|Zu viel Bewegung. Hell erneut messen.|La voiture a bougé. Mesure à nouveau le clair.|El coche se movió. Repite la medición clara.|L’auto si è mossa. Ripeti la misura sul chiaro.
+cal3|Weak contrast or movement. Try again with all three sensors over the dark stripe. Previous values kept.|Zu wenig Kontrast oder Bewegung. Alle drei Sensoren auf den dunklen Streifen stellen und erneut messen. Bisherige Werte bleiben erhalten.|Contraste faible ou mouvement. Replace les trois capteurs sur la bande sombre et réessaie. Mesures précédentes conservées.|Poco contraste o movimiento. Repite con los tres sensores sobre la franja oscura. Se conservan los valores anteriores.|Poco contrasto o movimento. Riprova con tutti e tre i sensori sulla striscia scura. Valori precedenti conservati.
+cal4|Calibration saved.|Kalibrierung gespeichert.|Étalonnage enregistré.|Calibración guardada.|Calibrazione salvata.
+cal5|Could not save.|Speichern fehlgeschlagen.|Échec de l’enregistrement.|Error al guardar.|Salvataggio non riuscito.
+cal6|Defaults restored.|Standardwerte wiederhergestellt.|Réglages par défaut rétablis.|Valores iniciales restaurados.|Valori predefiniti ripristinati.
+close|Close the app first.|Zuerst die App schließen.|Ferme d’abord l’appli.|Cierra primero la app.|Prima chiudi l’app.
+wait|Wait for the colour test to finish.|Farbtest abwarten.|Attends la fin du test des couleurs.|Espera a que termine la prueba de color.|Attendi la fine del test dei colori.
+comboOn|Track 2 · Signs on|Spur 2 · Schilder an|Piste 2 · Panneaux activés|Pista 2 · Señales activadas|Pista 2 · Segnali attivi
+comboOff|Track 2 · Signs off|Spur 2 · Schilder aus|Piste 2 · Panneaux désactivés|Pista 2 · Señales desactivadas|Pista 2 · Segnali disattivati
+comboHelp|Close the app to change this. Restarting restores both tracking modes to sensors only.|Zum Umschalten App schließen. Nach einem Neustart verwenden beide Spurmodi nur die Bodensensoren.|Ferme l’appli pour changer ce réglage. Après redémarrage, les deux modes utilisent uniquement les capteurs au sol.|Cierra la app para cambiar este ajuste. Tras reiniciar, ambos modos solo usan los sensores del suelo.|Chiudi l’app per modificare questa opzione. Dopo il riavvio entrambe le modalità usano solo i sensori a terra.
+remote|IR remote|IR-Fernbedienung|Télécommande IR|Mando IR|Telecomando IR
+remoteHelp|Close the app. Hold an arrow to drive or turn, or 1 and 3 to move sideways. Release to stop. The remote pauses during app control, colour tests and calibration.|App schließen. Eine Pfeiltaste zum Fahren oder Drehen gedrückt halten. Mit 1 oder 3 fährt der Bot seitwärts. Loslassen zum Anhalten. Bei App-Steuerung, Farbtest und Kalibrierung pausiert die Fernbedienung.|Ferme l’appli. Maintiens une flèche pour rouler ou tourner, ou 1 ou 3 pour aller de côté. Relâche pour arrêter. La télécommande est suspendue pendant le pilotage par l’appli, le test des couleurs et l’étalonnage.|Cierra la app. Mantén pulsada una flecha para avanzar, retroceder o girar, o 1 o 3 para desplazarte de lado. Suelta para parar. El mando se pausa durante el control por app, la prueba de color y la calibración.|Chiudi l’app. Tieni premuta una freccia per guidare o girare, oppure 1 o 3 per spostarti di lato. Rilascia per fermarti. Il telecomando resta in pausa durante il controllo con l’app, il test dei colori e la calibrazione.
+Spur eins|Track 1|Spur 1|Piste 1|Pista 1|Pista 1
+Spur zwei|Track 2|Spur 2|Piste 2|Pista 2|Pista 2
+waitingSign|Waiting for a sign|Warte auf Schild|En attente d’un panneau|Esperando una señal|In attesa di un segnale
+halt|Stopped · Press Stop and restart|Halt · Stopp drücken und neu starten|Arrêt · Appuie sur Stop et redémarre|Parado · Pulsa Stop y reinicia|Fermo · Premi Stop e riavvia
+Spur und Schilder|Track and signs|Spur und Schilder|Piste et panneaux|Pista y señales|Pista e segnali
+Rot|Red|Rot|Rouge|Rojo|Rosso
+Grün|Green|Grün|Vert|Verde|Verde
+Blau|Blue|Blau|Bleu|Azul|Blu
+Gelb|Yellow|Gelb|Jaune|Amarillo|Giallo
+Schwarz|Black|Schwarz|Noir|Negro|Nero
+Weiß|White|Weiß|Blanc|Blanco|Bianco
+Flugzeug|Plane|Flugzeug|Avion|Avión|Aereo
+Boot|Boat|Boot|Bateau|Barco|Barca
+Kuh|Cow|Kuh|Vache|Vaca|Mucca
+Esstisch|Dining table|Esstisch|Table à manger|Mesa de comedor|Tavolo da pranzo
+Pferd|Horse|Pferd|Cheval|Caballo|Cavallo
+Motorrad|Motorcycle|Motorrad|Moto|Moto|Moto
+Topfpflanze|Potted plant|Topfpflanze|Plante en pot|Planta en maceta|Pianta in vaso
+Schaf|Sheep|Schaf|Mouton|Oveja|Pecora
+Sofa|Sofa|Sofa|Canapé|Sofá|Divano
+Zug|Train|Zug|Train|Tren|Treno
+Bildschirm|Screen|Bildschirm|Écran|Pantalla|Schermo
+Flasche|Bottle|Flasche|Bouteille|Botella|Bottiglia
+Fahrrad|Bicycle|Fahrrad|Vélo|Bicicleta|Bicicletta
+Auto|Car|Auto|Voiture|Coche|Auto
+Bus|Bus|Bus|Bus|Autobús|Autobus
+Hund|Dog|Hund|Chien|Perro|Cane
+Katze|Cat|Katze|Chat|Gato|Gatto
+Person|Person|Person|Personne|Persona|Persona
+Stuhl|Chair|Stuhl|Chaise|Silla|Sedia
+Vogel|Bird|Vogel|Oiseau|Pájaro|Uccello
+Stopp|Stop|Stopp|Stop|Alto|Stop
+Geschwindigkeitsbegrenzung|Speed limit|Geschwindigkeitsbegrenzung|Limitation de vitesse|Límite de velocidad|Limite di velocità
+Hupen|Honk|Hupen|Klaxonner|Tocar el claxon|Suona il clacson
+Wenden|U-turn|Wenden|Demi-tour|Cambio de sentido|Inversione di marcia
+Rechts abbiegen|Turn right|Rechts abbiegen|Tourne à droite|Gira a la derecha|Gira a destra
+Links abbiegen|Turn left|Links abbiegen|Tourne à gauche|Gira a la izquierda|Gira a sinistra
+Geradeaus|Straight ahead|Geradeaus|Tout droit|Sigue recto|Sempre dritto
+Durchfahrt verboten|No entry|Durchfahrt verboten|Sens interdit|Entrada prohibida|Divieto di accesso
+Nichts erkannt|Nothing detected|Nichts erkannt|Rien détecté|Sin detección|Nessun rilevamento
+Klasse|Class|Klasse|Classe|Clase|Classe
+Gesicht|Face|Gesicht|Visage|Cara|Volto
+Stopp · Modus neu starten|Stopped · Restart the mode|Stopp · Modus neu starten|Arrêt · Relance le mode|Parado · Reinicia el modo|Fermo · Riavvia la modalità
+Schild ruhig halten|Hold the sign still|Schild ruhig halten|Garde le panneau immobile|Mantén la señal quieta|Tieni fermo il segnale
+QR-Code erkannt|QR code detected|QR-Code erkannt|Code QR détecté|Código QR detectado|Codice QR rilevato
+Barcode erkannt|Barcode detected|Barcode erkannt|Code-barres détecté|Código de barras detectado|Codice a barre rilevato
+Vorwärts|Forward|Vorwärts|Avance|Adelante|Avanti
+Rückwärts|Reverse|Rückwärts|Recule|Atrás|Indietro
+Links drehen|Rotate left|Links drehen|Pivote à gauche|Gira a la izquierda|Ruota a sinistra
+Rechts drehen|Rotate right|Rechts drehen|Pivote à droite|Gira a la derecha|Ruota a destra
+Seitwärts links|Slide left|Seitwärts links|Déplace-toi vers la gauche|Desplázate a la izquierda|Spostati a sinistra
+Seitwärts rechts|Slide right|Seitwärts rechts|Déplace-toi vers la droite|Desplázate a la derecha|Spostati a destra

@@ -122,10 +122,12 @@ static void kameraTick(){
     if(!testing && key=='X'){Fern::tick(true,true);trocken=true;Acebott.Move(Stop,0);Serial.println("Test ohne Fahrt");}
     if(!testing)irTaste(key);
     if(diagnose){irMonitor();RXpack_func();return;}
-    if (!testing && (key=='W' ||key=='B')) {
+    if(!testing && trocken && key=='w')Serial.printf("Dashboard HTTP %u bytes %s\n",(unsigned)sizeof seite,dashboardTest()?"OK":"ERROR");
+    if (!testing && (key=='W' ||key=='B'||(trocken && key=='w'))) {
       WiFiClient web;
       if(web.connect(WiFi.softAPIP(),80,1000)){
         if(key=='B') web.print("POST /farbe HTTP/1.0\r\nHost: 192.168.4.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        else if(key=='w') web.print("GET /state HTTP/1.0\r\nHost: 192.168.4.1\r\nConnection: close\r\n\r\n");
         else web.print("GET /wert HTTP/1.0\r\nHost: 192.168.4.1\r\nConnection: close\r\n\r\n");
         web.setTimeout(1);Serial.println(web.readString());web.stop();
       }

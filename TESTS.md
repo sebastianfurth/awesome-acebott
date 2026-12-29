@@ -32,3 +32,9 @@ App schließen. Den ESP32 anschließen, die Räder frei halten und im seriellen 
 Siehe [Funktionsprüfung](REVIEW.md) für die einzelnen Betriebsarten. Die Tests für den Empfänger speisen simulierte Flanken in den Interrupt-Puffer ein. Sie brauchen keine IR-Hardware. Mit `python3 tests/testkamera.py` lassen sich zusätzlich Startdatei, Geräteauswahl, Farbprofilwechsel, Statuszeile, Datenrahmen und das zweite JPEG-Qualitätsniveau prüfen. Dabei werden nur die Hardwaremodule durch Testimplementierungen ersetzt.
 
 Der ESP32 wurde aus einem frisch erzeugten Projekt kompiliert und der Upload per Hash bestätigt. Im Stand hat er elf Testfolgen über die App-Schnittstelle mit jeweils anschließendem Stopp verarbeitet. Zu den acht oben genannten Fällen kamen Farberkennung sowie rote und blaue Verfolgung hinzu. Der Videotest lieferte 32 echte JPEGs in 7,465 Sekunden. Die simulierten App-Reglerwerte 180, 0 und 94 ergaben bei gesperrtem Servo die Sollwerte 150°, 30° und 90°. Eine körperliche Bewegung wurde dabei nicht geprüft.
+
+## v1.2 · Mehrsprachige Webseite
+
+Der Browser-Test verwendet simulierte Messwerte. Im Projektordner mit installiertem Chrome und Node.js zuerst `npm install --no-save --package-lock=false playwright-core` und dann `node tests/dashboard.cjs` ausführen. Er prüft fünf Sprachen bei 320 Pixel Breite, die Sprachwahl nach dem Neuladen, die angeforderte Sprache der Sprachausgabe, Sensordaten, Bedienelemente und Wiederverbindung. Welche Stimmen auf einem iPhone tatsächlich installiert sind, kann dieser Test nicht feststellen.
+
+Am ESP32 über USB im Modus „Test ohne Fahrt“ prüft ein kleines `w` den komprimierten Seiteninhalt über HTTP gegen die eingebetteten Daten und fragt danach `/state` ab. Beim Test der Version 1.2 stimmten alle 9.890 Bytes überein. Das große `W` ruft weiterhin die deutsche Diagnose unter `/wert` ab.

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACEBOTT · QD003</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0b1829;color:#f5f8ff;font:17px/1.45 system-ui;margin:auto;max-width:640px;padding:20px 16px 48px;overflow-wrap:anywhere}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{color:#7eead0;font-weight:750;letter-spacing:.04em}
+h1{font-size:clamp(32px,8vw,52px);line-height:1.08;margin:8px 0 20px}
+h2,summary{font-size:19px;font-weight:650;margin:0}
+small,p{color:#bed0e6}p{margin:12px 0;font-size:16px}
+section,details{margin:14px 0;border-radius:16px;background:#132840;padding:18px}
+details{padding:0}summary{cursor:pointer;padding:16px 18px}
+details p,details .row{margin:0 18px 16px}details[open]{padding-bottom:1px}
+button,select{background:#223e5d;color:inherit;font:inherit;font-weight:600;cursor:pointer;border:none;padding:11px 14px;min-height:44px;border-radius:10px;max-width:100%;white-space:normal}
+select{font-size:16px;color:#fff}button{flex:auto}
+.primary,[aria-pressed=true]{background:#80edd1;color:#102039}
+button:disabled{opacity:.52;cursor:default}
+#values{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0;text-align:center}
+.sensor{background:#0b1c31;border-radius:10px;padding:10px 0}
+.sensor strong{display:block;font:600 23px/1.6 ui-monospace,monospace}
+.sensor.on{background:#80edd1;color:#102039}
+.sensor.on small{color:#102039}
+#stream{display:block;width:100%;border-radius:0 0 16px 16px}
+#error{color:#ffcb98}#error:empty{display:none}
+#status:before{content:"";display:inline-block;width:9px;height:9px;background:#ffbc83;border-radius:50%;margin-right:8px}
+.connected #status:before{background:#80edd1}
+</style>
+<header>ACEBOTT · QD003
+<select id="lang" aria-label="Language">
+<option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option>
+</select></header>
+<section>
+<small id="status"></small><h1 id="tag" aria-live="polite"></h1>
+<div class="row"><button id="test" class="primary" data-t="test" disabled></button><button id="voice"></button></div>
+<p data-t="testHelp"></p><small data-t="help"></small>
+</section>
+<details id="video"><summary data-t="live"></summary><p data-t="videoHelp"></p><img id="stream" alt=""></details>
+<p id="error" role="alert"></p>
+<section>
+<h2 data-t="sensors"></h2>
+<div id="values"></div><small id="track"></small>
+</section>
+<details id="cal"><summary data-t="cal"></summary>
+<p data-t="calHelp"></p>
+<div class="row"><button id="white" data-t="white" disabled></button><button id="black" data-t="black" disabled></button></div>
+<p id="result" role="status"></p><div class="row"><button id="reset" data-t="reset" disabled></button></div>
+</details>
+<div class="row"><button id="combo" disabled></button></div><p data-t="comboHelp"></p>
+<details><summary data-t="remote"></summary><p data-t="remoteHelp"></p></details>
+<script>
+'use strict';
+const strings=/*STRINGS*/;
+const locales={en:'en-GB',de:'de-DE',fr:'fr-FR',es:'es-ES',it:'it-IT'};
+const el=id=>document.getElementById(id);
+const text=(id,value)=>{if(el(id).textContent!==value)el(id).textContent=value};
+let lang;
+try{lang=localStorage.getItem('qd003.language')}catch{}
+if(!Object.keys(locales).includes(lang))lang=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0]).find(s=>strings[s])||'en';
+const tr=key=>Object.prototype.hasOwnProperty.call(strings[lang],key)?strings[lang][key]:key;
+function translateTag(tag){
+  const match=/^(Gesicht|Klasse) (.+)$/.exec(tag);
+  return match?tr(match[1])+' '+match[2]:tr(tag);
+}
+const sensors=['left','centre','right'].map(key=>{
+  const box=document.createElement('div');
+  box.className='sensor';
+  box.innerHTML='<small data-t="'+key+'"></small><strong>–</strong><small></small>';
+  el('values').append(box);
+  return box;
+});
+const modes=['ready','Spur eins','Spur zwei','waitingSign','halt','Spur und Schilder'];
+const voiceAvailable='speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+let voice=false,spoken='',last=0,state=null,offline=false,busy=false,failed=false;
+function say(value){
+  const u=new SpeechSynthesisUtterance(value);
+  u.lang=locales[lang];
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+  last=Date.now();
+}
+function render(){
+  const s=state;
+  document.body.classList.toggle('connected',!!s);
+  text('status',tr(!s?(offline?'lost':'waiting'):s.app?'app':s.test?'testing':'camera'));
+  const tag=s&&s.tag?translateTag(s.tag):'';
+  text('tag',tag||tr(offline?'wifi':s&&s.test?'unclear':'ready'));
+  text('voice',tr(!voiceAvailable?'noVoice':voice?'soundOff':'soundOn'));
+  el('voice').disabled=!voiceAvailable;
+  el('voice').setAttribute('aria-pressed',String(voice));
+  text('error',failed?tr('fail'):'');
+  const locked=!s||s.app||s.test||s.pending||busy;
+  for(const id of ['white','reset','test','combo'])el(id).disabled=!!locked;
+  el('black').disabled=!!locked||![1,3].includes(s.cal);
+  text('combo',tr(s&&s.combo?'comboOn':'comboOff'));
+  el('combo').setAttribute('aria-pressed',String(!!(s&&s.combo)));
+  text('track',s?tr(modes[s.mode])+' · '+tr(s.custom?'custom':'default'):'');
+  text('result',s?tr(s.app?'close':s.test?'wait':'cal'+s.cal):'');
+  sensors.forEach((box,i)=>{
+    const dark=!!(s&&s.bits&(4>>i));
+    box.classList.toggle('on',dark);
+    box.children[1].textContent=s?s.values[i]:'–';
+    box.children[2].textContent=s?tr(dark?'dark':'light'):'';
+  });
+  if(!tag)spoken='';
+  if(voice&&tag&&tag!==spoken&&Date.now()-last>1400){say(tag);spoken=tag}
+}
+function language(){
+  document.documentElement.lang=lang;
+  el('lang').value=lang;
+  el('lang').setAttribute('aria-label',tr('language'));
+  document.title='QD003 · '+tr('camera');
+  el('stream').alt=tr('image');
+  document.querySelectorAll('[data-t]').forEach(n=>n.textContent=tr(n.dataset.t));
+  render();
+}
+el('lang').onchange=()=>{
+  lang=el('lang').value;
+  try{localStorage.setItem('qd003.language',lang)}catch{}
+  if(voice)speechSynthesis.cancel();
+  spoken='';last=0;language();
+};
+el('voice').onclick=()=>{
+  voice=!voice;spoken='';
+  if(voice)say(tr('sound'));else speechSynthesis.cancel();
+  render();
+};
+el('video').ontoggle=()=>{
+  if(el('video').open)el('stream').src='http://'+location.hostname+':82/stream';
+  else el('stream').removeAttribute('src');
+};
+async function request(path,options){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),3000);
+  try{
+    const response=await fetch(path,{...options,signal:controller.signal,cache:'no-store'});
+    if(!response.ok)throw Error();
+    return await response.text();
+  }finally{clearTimeout(timer)}
+}
+for(const [id,path] of Object.entries({white:'hell',black:'dunkel',combo:'kombi',reset:'standard',test:'farbe'})){
+  el(id).onclick=async()=>{
+    if(busy||el(id).disabled||(id==='reset'&&!confirm(tr('confirm'))))return;
+    busy=true;failed=false;render();
+    try{await request('/'+path,{method:'POST',headers:{'X-QD003':'IR'}})}
+    catch{failed=true}
+    finally{busy=false;render()}
+  };
+}
+async function tick(){
+  try{
+    const data=await request('/state');
+    const [line,tag='']=data.split('\n');
+    const fields=line.split(' ').map(Number);
+    if(fields.length!==11||!fields.every(Number.isInteger))throw Error();
+    const [app,test,pending,combo,custom,cal,mode,bits,...values]=fields;
+    state={app,test,pending,combo,custom,cal,mode,bits,values,tag};
+    offline=false;
+  }catch{state=null;offline=true}
+  render();
+  setTimeout(tick,400);
+}
+language();tick();
+</script>
+</html>

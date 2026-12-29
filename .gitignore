@@ -4,3 +4,5 @@ __pycache__/
 *.bin
 *.zip
 *.log
+
+/node_modules/

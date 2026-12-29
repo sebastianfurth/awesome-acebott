@@ -1,5 +1,7 @@
 """Generate a local Arduino sketchbook. Never write to a board or the tutorial."""
 import argparse
+import gzip
+import json
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -48,6 +50,31 @@ def patch(source, target):
         out.writelines(lines[pos:])
 
 
+def dashboard():
+    """Bundle the offline web page in flash, with one column per locale."""
+    lines = (ROOT / "web/strings.txt").read_text(encoding="utf-8").splitlines()
+    langs = lines[0].split("|")[1:]
+    catalog = {code: {} for code in langs}
+    for number, line in enumerate(lines[1:], 2):
+        key, *values = line.split("|")
+        if len(values) != len(langs) or not all(values) or key in catalog["en"]:
+            raise ValueError(f"Check web/strings.txt line {number}")
+        for code, value in zip(langs, values):
+            catalog[code][key] = value
+    html = (ROOT / "web/index.html").read_text(encoding="utf-8")
+    translations = json.dumps(catalog, ensure_ascii=False, separators=(",", ":"))
+    return html.replace("/*STRINGS*/", translations.replace("<", r"\u003c")).encode()
+
+
+def web_header(build):
+    data = gzip.compress(dashboard(), mtime=0)
+    with (build / "QD003/Web.h").open("w", encoding="ascii") as output:
+        output.write("#pragma once\nstatic const unsigned char seite[] PROGMEM={\n")
+        for i in range(0, len(data), 24):
+            output.write(",".join(map(str, data[i:i+24])) + ",\n")
+        output.write("};\n")
+
+
 def tutorial(folder, build):
     for ino in folder.rglob("8.APP_Control.ino"):
         if sha256(ino.read_bytes().replace(b"\r\n", b"\n")).hexdigest() != ORIGINAL["QD003.ino"]:
@@ -58,6 +85,7 @@ def tutorial(folder, build):
     else:
         raise ValueError("No matching 8.APP_Control.ino + ACB_CanMV.zip. Select the unpacked English QD003 V2 V1.2 folder.")
     shutil.copytree(ROOT / "QD003", build / "QD003")
+    web_header(build)
     patch(ino.read_bytes(), build / "QD003/QD003.ino")
     lib = build / "libraries/ACB_CanMV"
     lib.mkdir(parents=True)
