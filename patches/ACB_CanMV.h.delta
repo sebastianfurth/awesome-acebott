@@ -1,0 +1,8 @@
+@@ 4 0
+#include "Empfang.h"
+@@ 7 0
+        Empfang rx;
+@@ 24 1
+        void RGB_set(uint8_t red = 0, uint8_t green = 0, uint8_t blue = 0, bool warten = true);
+@@ 61 1
+        uint8_t UartBuff[256];

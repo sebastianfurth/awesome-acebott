@@ -1,0 +1,469 @@
+@@ 2 0
+#include "soc/io_mux_reg.h"
+#include "soc/gpio_periph.h"
+#include "Anzeige.h"
+#include "Steuerung.h"
+#include "Ziel.h"
+#include "Schilder.h"
+static Schilder schilderFahrt;
+static int schildAusgabe=-1;
+#include "Live.h"
+#include "Videotest.h"
+@@ 4 1
+
+@@ 9 1
+#define Yservo_PIN     26 // Camera height
+@@ 91 6
+@@ 99 1
+char buffer[121];
+@@ 160 0
+static bool trocken=false;
+static Ziel ziel;
+static int ausgabe=-1;
+static int farbe=0;
+static bool lichtStart=false;
+static void reflexSchutz(){
+  static uint32_t gesendet=0;
+  static int rest=0;
+  if(lichtStart)rest=3;
+  else if(!rest || millis()-gesendet<400)return;
+  gesendet=millis();--rest;
+  lichtStart=false;
+  red=green=blue=0;
+  acb_canmv.RGB_set(0,0,0,false);
+  Serial.println("Kamera-LED Aus gesendet");
+}
+static int neigung=90;
+static uint32_t servoZeit=0;
+static void setNeigung(int grad){neigung=kameraWinkel(grad);}
+static void blickGerade(){
+ if(function_mode==VISUAL_INSPECTION && !trocken)setNeigung(90);
+}
+static void servoTick(){
+ if(millis()-servoZeit<18 || angle==neigung)return;
+ servoZeit=millis();
+ int diff=neigung-(int)angle;
+ angle=(int)angle+constrain(diff,-2,2);
+ Yservo.write(angle);neigAnzeige=angle;
+ if(angle==neigung)Serial.printf("Servo Ziel %d Grad, %d us\n",angle,Yservo.readMicroseconds());
+}
+#include "IR.h"
+#include "Kartenbild.h"
+@@ 166 0
+    ladeIR();
+@@ 184 1
+    bool apOK = WiFi.softAP(ssid, password, 5);  // Create a Wi-Fi access point with SSID as ssid, password as password, and maximum number of connections as 5
+@@ 186 0
+    Serial.printf("AP=%d SSID=%s MAC=%s\n", apOK, WiFi.softAPSSID().c_str(), WiFi.softAPmacAddress().c_str());
+@@ 192 1
+    server.begin(); anzeigeStart();videoStart();  // Starting the server
+@@ 194 1
+    acb_canmv.init(SDA,SCL);acb_canmv.rx.bild=neuesBild;     //Camera initialization
+@@ 202 0
+// USB T runs a stationary 15-second color test through the local app socket.
+WiFiClient probe;
+bool testing = false;
+
+uint8_t farbFilter=0;
+uint32_t started;
+static uint32_t probeBis=0;
+static void kameraTick(){
+ static uint32_t letzte=0;
+ uint32_t t=millis();
+ static uint32_t bytes=0,ls=0;
+ for(int i=0;i<8192 && Serial1.available();++i){
+  int b=Serial1.read();
+  if(b<0)break;
+  bytes++;acb_canmv.rx.byteIn(b,t);
+ }
+ if(trocken && t-ls>1500){
+   Serial.printf("IR %d %d %d Muster %d\n",ir[0],ir[1],ir[2],maske);
+   ls=t;Serial.printf("UART %lu pos=%d err=%lu KI=%d rate=%u an=%d\n",bytes,acb_canmv.rx.pos,acb_canmv.rx.fehler,acb_canmv.rx.anz,Serial1.baudRate(),(int)videoAn.load());
+ }
+ bool test=trocken && (int32_t)(probeBis-t)>0;
+ bool karte=ersatzNoetig();
+ if((videoAn || test || karte) && t-letzte>=(karte?185u:230u)){
+   letzte=t;int d=richtung.load();
+   Serial1.printf("NV%d%03d%d\r\n",irBits.load()&7,neigAnzeige.load(),d>=1&&d<=4?d:0);
+ }
+ if(test && !videoAn && bilder){
+   static Bild* b=nullptr;
+   if(!b)b=(Bild*)malloc(sizeof(Bild));
+   if(b && xQueueReceive(bilder,b,0))Serial.printf("Live t=%lu n=%u Fehler=%lu\n",t,(unsigned)b->n,acb_canmv.rx.fehler);
+ }
+}
+@@ 204 0
+    kameraTick();servoTick();
+    int key=Serial.available()?Serial.read():-1;
+
+    if(key=='Z' && trocken && !videoAn && !prueftVideo.exchange(true)){
+      if(xTaskCreatePinnedToCore(videoprobe,"VideoTest",4096,nullptr,1,nullptr,0)!=pdPASS)prueftVideo=false;
+    }
+    if(key=='L' && trocken)probeBis=millis()+20000;
+    if(key=='J'){
+       uint8_t* b=(uint8_t*)malloc(29200);
+       if(b){size_t n=zeichne(b,b+19200);Serial.printf("JPEGSTART %u\n",(unsigned)n);Serial.write(b+19200,n);Serial.println();free(b);}
+    }
+    if(trocken && !testing && key=='M'){
+      PIN_INPUT_ENABLE(GPIO_PIN_MUX_REG[Yservo_PIN]);
+      for(int k=0;k<4;k++){
+       unsigned long hi=pulseIn(Yservo_PIN,HIGH,55000);
+       unsigned long lo=pulseIn(Yservo_PIN,LOW,65000);
+       Serial.printf("PWM %d Grad HIGH %lu LOW %lu us\n",angle,hi,lo);
+      }
+    }
+    if(trocken && !testing && key=='U')setNeigung(105);
+    if(trocken && !testing && key=='C')setNeigung(90);
+    if(!testing && key=='X'){trocken=true;Acebott.Move(Stop,0);Serial.println("Test ohne Fahrt");}
+    if(!testing)irTaste(key);
+    if(diagnose){irMonitor();RXpack_func();return;}
+    if (!testing && (key=='W' ||key=='B')) {
+      WiFiClient web;
+      if(web.connect(WiFi.softAPIP(),80,1000)){
+        if(key=='B') web.print("POST /farbe HTTP/1.0\r\nHost: 192.168.4.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        else web.print("GET /wert HTTP/1.0\r\nHost: 192.168.4.1\r\nConnection: close\r\n\r\n");
+        web.setTimeout(1);Serial.println(web.readString());web.stop();
+      }
+    }
+    if (!testing && ((trocken && (key=='V'||key=='F'||key=='G'||key=='P'||key=='Q'||key=='Y'||key=='R'||key=='b'||key=='j'||key=='N'||key=='O'))||key=='T'||(key>='1'&&key<='3'))) {
+        if (probe.connect(WiFi.softAPIP(), 100, 1000)) {
+            uint8_t packet[] = {255,85,10,0,0,0,0,0,0,1,CMD_Color_recognition,0,0};
+            if(key=='P'||key=='Q'){packet[9]=key=='P'?4:5;packet[2]=7;}
+            if(key=='b')packet[10]=31;
+            if(key=='j')packet[10]=30;
+            if(key=='N')packet[10]=32;
+            if(key=='O')packet[10]=34;
+            if(key=='Y')packet[10]=CMD_Visual_inspection;
+            if(key=='G'){packet[10]=CMD_Color_tracking;packet[12]=3;}
+            if(key=='V')packet[10]=CMD_Traffic_identification;
+            if(key=='F'){packet[10]=CMD_Color_tracking;packet[12]=1;}
+            if(key=='R'){
+              uint8_t testpakete[][13]={
+               {255,85,7,0,0,0,0,0,0,4},{255,85,7,0,0,0,0,0,0,3},
+               {255,85,7,0,0,0,0,0,0,5},{255,85,7,0,0,0,0,0,0,3},
+               {255,85,10,0,0,0,0,0,0,1,2,0,180},{255,85,10,0,0,0,0,0,0,1,2,0,0},
+               {255,85,10,0,0,0,0,0,0,1,2,0,94},{255,85,7,0,0,0,0,0,0,3}};
+              for(auto &paket:testpakete)probe.write(paket,paket[2]+3);
+            }else probe.write(packet,packet[2]+3);
+            testing = true;
+            farbFilter=(key>='1'&&key<='3')?key-'0':0;
+            started = millis();
+            Serial.println("TCP 100 OK");
+        } else Serial.println("TCP test failed");
+    }
+    if (testing && millis()-started > (trocken?30000u:15000u)) { probe.stop(); testing=false; }
+@@ 209 0
+    if(trocken && function_mode!=QR_CODE && function_mode!=BARCODE && function_mode!=IMAGE_RECOG && function_mode!=DIGITAL_RECOG && function_mode!=TRACK_1 && function_mode!=TRACK_2 && function_mode!=COLOR_TRACKING && function_mode!=TRAFFIC_IDENT && function_mode!=COLOR_RECOG && function_mode!=VISUAL_INSPECTION)return;
+@@ 214 1
+            irFahren();  // Go into trace mode 1 and call the model1_func() function
+@@ 219 1
+            irFahren();  // Enter trace mode 2 and call the model4_func() function
+@@ 231 2
+          if(acb_canmv.qrcode_recognize()) {
+              melden("QR-Code erkannt");
+@@ 240 1
+            melden("Barcode erkannt");
+@@ 248 1
+            melden(acb_canmv.getTag());
+@@ 255 2
+         bool ok=acb_canmv.color_recognize(testing?farbFilter:0,85,65);
+         reflexSchutz();
+         if(!ok){
+           Karte k=ersatzKarte();
+           if(k.farbe && (!testing || !farbFilter || farbFilter==k.farbe)){
+             position(k.x,k.y,k.w,k.h);melden(k.farbe==1?"Rot":"Blau");
+           }
+         }else{
+            if(acb_canmv.getTag().length() && acb_canmv.getTag()!="None")kiTreffer();
+            if(testing) Serial.printf("Feld %d %d %d %d ",acb_canmv.getX(),acb_canmv.getY(),acb_canmv.getW(),acb_canmv.getH());       // Color recognition mode
+            position(acb_canmv.getX(),acb_canmv.getY(),acb_canmv.getW(),acb_canmv.getH());
+            melden(acb_canmv.getTag());
+@@ 264 1
+            position(acb_canmv.getX(),acb_canmv.getY(),acb_canmv.getW(),acb_canmv.getH());
+            melden(acb_canmv.getTag());
+@@ 284 1
+            melden(acb_canmv.getTag());
+@@ 292 1
+            position(acb_canmv.getX(),acb_canmv.getY(),acb_canmv.getW(),acb_canmv.getH());
+            melden(acb_canmv.getTag());
+@@ 302 1
+void Color_Tracking_Task(){
+  auto kurs=ziel.pruefe(millis());
+  bool erkannt=acb_canmv.color_recognize(farbe,85,65);
+  reflexSchutz();
+  if(erkannt){
+    int x=acb_canmv.getX(),w=acb_canmv.getW(),h=acb_canmv.getH();
+    String tag=acb_canmv.getTag();tag.trim();
+    bool passt=farbe==0 || (farbe==1 && tag.equalsIgnoreCase("Red")) ||
+              (farbe==2 && tag.equalsIgnoreCase("Green")) || (farbe==3 && tag.equalsIgnoreCase("Blue"));
+    if(passt && tag.length() && !tag.equalsIgnoreCase("None")){
+      if((w>=32 && h>=32) || hatKI)kiTreffer();
+      position(x,acb_canmv.getY(),w,h);melden(tag);
+      kurs=ziel.bild(x,w,h,millis());
+      if(trocken)Serial.printf("Ziel t=%lu x=%d h=%d Kurs=%d\n",millis(),ziel.x,ziel.h,(int)kurs);
+    }
+  }
+  Karte k=ersatzKarte();
+  if(k.farbe && k.farbe==farbe){
+    position(k.x,k.y,k.w,k.h);melden(farbe==1?"Rot":"Blau");
+    kurs=ziel.bild(k.x,k.w,k.h,millis());
+  }
+  static uint32_t gesendet=0;
+  kurs=ziel.pruefe(millis());
+  if(ausgabe==(int)kurs && (kurs==Ziel::RUHE || millis()-gesendet<85))return;
+  int v=ziel.leistung(ausgabe<=0?Ziel::RUHE:(Ziel::Kurs)ausgabe,millis());
+  int d=kurs==Ziel::VOR?ziel.lenkung():0;
+  if(trocken || ausgabe!=(int)kurs)Serial.printf("Folgen Kurs=%d h=%d Soll=%d/%d\n",(int)kurs,ziel.h,v+d,v-d);
+  ausgabe=kurs;gesendet=millis();richtung=ausgabe;
+  if(trocken)return;
+  if(kurs==Ziel::RUHE)Acebott.Move(Stop,0);
+  else if(kurs==Ziel::VOR){
+    Acebott.motorControl(1,v+d); Acebott.motorControl(2,v+d);
+    Acebott.motorControl(3,v-d); Acebott.motorControl(4,v-d);
+  }
+  else if(kurs==Ziel::ZURUECK)Acebott.Move(Backward,v);
+  else Acebott.Move(kurs==Ziel::LINKS?Contrarotate:Clockwise,v);
+}
+@@ 304 3
+static Kameraspur optisch;
+static int optischAlt=0;
+void Visual_Patrol_Task(){
+  if(!trocken){
+    setNeigung(35);
+    // Erst nach dem Neigen neue Messwerte der Linie verwenden.
+    if(angle!=35){acb_canmv.rx.anz=0;return;}
+  }
+  bool neu=acb_canmv.visual_patrol();
+  int k=optisch.regel(neu,acb_canmv.Visual_data(),millis());
+  static uint32_t zuletzt=0;
+  if(k==optischAlt && (!k || millis()-zuletzt<120))return;
+  optischAlt=k;zuletzt=millis();richtung=k;
+  if(trocken){Serial.printf("Kameraspur %d\n",k);return;}
+  if(!k)Acebott.Move(Stop,0);
+  else if(k==1)Acebott.Move(Forward,150);
+  else Acebott.Move(k==4?Clockwise:Contrarotate,140);
+}
+@@ 308 3
+void Trafic_Sign_Task(){
+  bool erkannt=acb_canmv.Traffic_recognize(1);
+  reflexSchutz();
+  if(erkannt){
+    String tag=acb_canmv.getTag();tag.trim();
+    auto z=Schilder::lesen(tag.c_str());
+    schilderFahrt.gesehen(z,millis());
+    if(trocken)Serial.printf("Schild t=%lu name=%s w=%d h=%d\n",millis(),tag.c_str(),acb_canmv.getW(),acb_canmv.getH());
+    if(tag.length() && tag!="None"){
+      position(acb_canmv.getX(),acb_canmv.getY(),acb_canmv.getW(),acb_canmv.getH());
+      if(schilderFahrt.gesperrt==Schilder::SPERRE)melden("Stopp · Modus neu starten");
+      else if(z==Schilder::LEER)melden(tag);
+      else if(z==schilderFahrt.gesperrt)melden(Schilder::name(z));
+      else if(schilderFahrt.aktiv==Schilder::LEER)melden("Schild ruhig halten");
+    }
+  }
+  auto f=schilderFahrt.fahren(millis());
+  static uint32_t gesendet=0;
+  if(schildAusgabe==(int)f && (!f || millis()-gesendet<85))return;
+  schildAusgabe=f;gesendet=millis();
+  richtung=f==Schilder::VOR?1:f==Schilder::LI?3:f?4:0;
+  int v=millis()-schilderFahrt.start<170?225:195;
+  if(trocken){Serial.printf("Schildfahrt %d t=%lu\n",(int)f,millis());return;}
+  if(!f)Acebott.Move(Stop,0);
+  else if(f==Schilder::VOR)Acebott.Move(Forward,v);
+  else Acebott.Move(f==Schilder::LI?Contrarotate:Clockwise,v);
+}
+@@ 312 16
+void Servo_Move(int angles)  //servo
+{
+  if(angles<0||angles>180)return;
+  setNeigung(angles);
+@@ 330 26
+static int klang=0,note=0;
+static uint32_t tonStart=0,tonDauer=0;
+static void tonAus(){
+ if(klang)noTone(Buzzer);
+ klang=0;
+@@ 357 48
+static void Buzzer_run(int auswahl){
+ tonAus();
+ if(auswahl>=1 && auswahl<=4){klang=auswahl;note=0;tonDauer=0;}
+@@ 406 177
+static void tonTick(){
+ if(!klang || millis()-tonStart<tonDauer)return;
+ int* toene[]={tune0,tune1,tune2,tune3};
+ float* dauern[]={durt0,durt1,durt2,durt3};
+ int anzahl[]={length0,length1,length2,length3};
+ int k=klang-1;
+ if(note>=anzahl[k]){tonAus();return;}
+ int hz=toene[k][note];
+ if(hz)tone(Buzzer,hz);else noTone(Buzzer);
+ tonStart=millis();tonDauer=(k==3?300:500)*dauern[k][note++];
+@@ 650 3
+    if(diagnose){
+      Serial.printf("App Aktion=%d Geraet=%d Wert=%d\n",action,device,readBuffer(12));
+      return;
+    }
+    if(action==1 && device==6){
+       kameraTaste=readBuffer(12);Serial.printf("Kamera %d\n",kameraTaste.load());
+       return;
+    }
+    if(trocken)Serial.printf("Aktion %d Geraet %d Wert %d\n",action,device,readBuffer(12));
+    if(action==2 && device!=CMD_Take_Stop)return;
+    if(action==CMD_RUN && device>=41 && device<=43 &&
+       (function_mode==COLOR_TRACKING || function_mode==COLOR_RECOG || function_mode==TRAFFIC_IDENT)){
+      lichtStart=true;return;
+    }
+    if(device>=30 && device<=39)liveModus=device;
+    if(action==3||device==50)liveModus=0;
+    if(action==CMD_RUN && device==2){
+      if(function_mode==VISUAL_INSPECTION){
+        Acebott.Move(Stop,0);richtung=0;liveModus=0;function_mode=STANDBY;
+        acb_canmv.Default_menu();
+      }
+      if(!trocken)Servo_Move(readBuffer(12));
+      else Serial.printf("Regler %u -> %d Grad (gesperrt)\n",readBuffer(12),kameraWinkel(readBuffer(12)));
+      return;
+    }
+    if(action==CMD_RUN && device==13){speeds=readBuffer(12);return;}
+    if(action==CMD_RUN && ((device==30 && function_mode==QR_CODE) ||
+       (device==31 && function_mode==BARCODE) || (device==32 && function_mode==DIGITAL_RECOG) ||
+       (device==34 && function_mode==IMAGE_RECOG) || (device==39 && function_mode==FACE_RECOG)))return;
+    if(action==CMD_RUN && device==CMD_Visual_inspection && function_mode==VISUAL_INSPECTION)return;
+    if(action==CMD_RUN && device==CMD_Traffic_identification && function_mode==TRAFFIC_IDENT)return;
+    if(action==CMD_RUN && device==CMD_Color_tracking && function_mode==COLOR_TRACKING && farbe==readBuffer(12))return;
+    if(action==CMD_RUN && device>=30 && device<=39){
+      karteReset();acb_canmv.rx.anz=0;
+    }
+    if((action==CMD_TRACK_1 && function_mode==TRACK_1) ||
+       (action==CMD_TRACK_2 && function_mode==TRACK_2))return;
+    blickGerade();
+    // Gleiche Joystick-Richtung nachführen, ohne jedes Mal zu bremsen.
+    if(action==CMD_RUN && device==12 && function_mode==STANDBY &&
+       readBuffer(12)>=1 && readBuffer(12)<=10 && richtung.load()==readBuffer(12)){
+       if(!trocken)runModule(device);
+       return;
+    }
+    richtung=(action==1&&device==12)?readBuffer(12):0;
+    if(device<30 || device>39)liveModus=0;
+    if(function_mode==COLOR_TRACKING){ziel=Ziel();ausgabe=-1;}
+    bool ir= function_mode==TRACK_1 || function_mode==TRACK_2;
+    if(action==CMD_TRACK_1 || action==CMD_TRACK_2){
+      auto ziel=action==CMD_TRACK_1?TRACK_1:TRACK_2;
+      if(function_mode!=ziel){
+        Acebott.Move(Stop,0);
+        function_mode=ziel;
+        irStart(ziel==TRACK_2);
+      }
+      return;
+    }
+    if(ir){
+      Acebott.Move(Stop,0);
+      function_mode=STANDBY;irModus=0;
+      acb_canmv.Default_menu();
+    }else Acebott.Move(Stop,0);
+    if(action==CMD_STANDBY || device==CMD_Take_Stop){
+      function_mode=STANDBY;tonAus();
+      Serial.println("Stopp");
+      acb_canmv.Default_menu();return;
+    }
+@@ 656 15
+            if(!trocken)runModule(device);
+@@ 690 2
+        case CMD_Color_recognition:
+            Serial.println("K210 color mode");             // Color recognition
+            lichtStart=true;function_mode = COLOR_RECOG;
+@@ 699 1
+            farbe=readBuffer(12);
+            if(farbe>3){function_mode=STANDBY;break;}
+            ziel=Ziel();ausgabe=-1;
+            lichtStart=true;function_mode = COLOR_TRACKING;
+@@ 703 0
+            optisch=Kameraspur();optischAlt=0;
+@@ 707 1
+            schilderFahrt=Schilder();schildAusgabe=-1;
+            if(!trocken)setNeigung(90);
+            lichtStart=true;function_mode = TRAFFIC_IDENT;
+@@ 738 0
+            function_mode = STANDBY;
+@@ 754 0
+    appAktiv=true;kalAuftrag=0;
+    if(farbTest.exchange(false)) acb_canmv.Default_menu();
+@@ 759 2
+    st=false;
+    uint32_t netzZeit=millis();
+    while (client.connected()) {
+      kameraTick();servoTick();tonTick();
+      if(diagnose)irMonitor();
+      if(!testing && !trocken && millis()-netzZeit>=100){
+        netzZeit=millis();
+        if(WiFi.softAPgetStationNum()==0)break;
+      }
+@@ 767 0
+        if(isStart && millis()-previousMillis>500){
+          isStart=false;index_a=0;prevc=0;
+        }
+@@ 773 1
+        if (c == 200 && !isStart) // nur alleinstehendes Lebenszeichen, kein Nutzwert im Paket
+@@ 781 0
+            memset(buffer,0,sizeof buffer);
+@@ 810 1
+          if(appPaket(index_a,readBuffer(9),readBuffer(10)))parseData();
+@@ 814 2
+      if (testing && millis()-started > (trocken?30000u:15000u)) break;
+      if(!diagnose && (!client.available() || index_a%16==0))functionMode();
+      if(function_mode!=TRACK_1 && function_mode!=TRACK_2)irMonitor();
+      if(client.available()==0)delay(1);
+      if(trocken && testing && Serial.available()){
+        int taste=Serial.read();
+        if(taste=='!')break;
+        if(taste=='H'){
+          uint8_t stopp[]={255,85,7,0,0,0,0,0,0,3};
+          probe.write(stopp,sizeof stopp);
+        }
+      }
+      if(diagnose && Serial.available())irTaste(Serial.read());
+      if (!diagnose && !trocken && Serial.available())  // If the serial port has data to read
+@@ 823 1
+    Acebott.Move(Stop,0);blickGerade();tonAus();irModus=0;richtung=0;liveModus=0;
+    if (testing) { probe.stop(); testing=false; }
+    function_mode = STANDBY;
+    isStart = false; index_a = 0; prevc = 0;
+    acb_canmv.Default_menu();
+    client.stop(); appAktiv=false;  // Disconnect the client
+@@ 829 0
+    irMonitor();
+    int auftrag=kalAuftrag.exchange(0);
+    if(auftrag && !farbTest)kalibriere(auftrag==1?'H':auftrag==3?'S':'D');
+    static uint32_t letzteFarbSession=0;
+    if(farbTest && !diagnose){
+      if(letzteFarbSession!=farbZeit.load()){
+        karteReset();letzteFarbSession=farbZeit.load();
+        acb_canmv.color_recognize(0,85,65);
+        lichtStart=true;
+      }
+      reflexSchutz();
+      if(millis()-farbZeit.load()>=30000){farbTest=false;acb_canmv.Default_menu();}
+      else if(acb_canmv.color_recognize(0,85,65)){
+        position(acb_canmv.getX(),acb_canmv.getY(),acb_canmv.getW(),acb_canmv.getH());
+        static String last;
+        static uint32_t when=0,session=0;
+        static int count=0;
+        int x=acb_canmv.getX(), y=acb_canmv.getY();
+        int w=acb_canmv.getW(), h=acb_canmv.getH();
+        String tag=acb_canmv.getTag();
+        if(session!=farbZeit.load() || tag!=last || millis()-when>650) count=0;
+        session=farbZeit.load(); last=tag; when=millis();
+        bool mitte=x<=160 && x+w>=160 && y<=120 && y+h>=120 && w>=30 && h>=30;
+        bool gross=(h>=180 && w>=70) || (w>=280 && h>=80);
+        if(mitte || gross){
+          kiTreffer();
+          if(count<3) ++count;
+          if(count>=3) melden(tag);
+        } else count=0;
+      }else{
+        Karte k=ersatzKarte();
+        if(k.farbe && k.x<=160 && k.x+k.w>=160 && k.y<=120 && k.y+k.h>=120){
+          position(k.x,k.y,k.w,k.h);melden(k.farbe==1?"Rot":"Blau");
+        }
+      }
+    }
+    delay(1);

@@ -1,0 +1,55 @@
+@@ 24 1
+        Serial1.setRxBufferSize(12288);
+        Serial1.begin(460800, SERIAL_8N1, rx_pin, tx_pin);
+@@ 45 1
+void ACB_CanMV::RGB_set(uint8_t red, uint8_t green, uint8_t blue, bool warten)
+@@ 48 1
+    { // auch beim ersten Ausschalten senden
+@@ 60 1
+        if(warten)delay(100);
+@@ 71 1
+    static uint16_t lastPixels=0,lastArea=0;
+    if(set_mode != 1 || index != color_index || lastPixels!=pixels_threshold || lastArea!=area_threshold) {
+        lastPixels=pixels_threshold;lastArea=area_threshold;
+@@ 88 5
+    if (int data_len=rx.lesen(UartBuff)) {
+@@ 94 0
+        if(data_len<9)return false;
+@@ 117 5
+    if (int data_len=rx.lesen(UartBuff)) {
+@@ 123 0
+        if(data_len<7 || !UartBuff[6])return false;
+@@ 144 5
+    if (int data_len=rx.lesen(UartBuff)) {
+@@ 150 0
+        if(data_len<7 || !UartBuff[6])return false;
+@@ 171 5
+    if (int data_len=rx.lesen(UartBuff)) {
+@@ 177 0
+        if(data_len<10)return false;
+@@ 200 5
+    if (int data_len=rx.lesen(UartBuff)) {
+@@ 206 0
+        if(data_len<10)return false;
+@@ 210 2
+        cx = UartBuff[6] << 8 | UartBuff[7];
+        cy = UartBuff[8];
+@@ 229 5
+    if (int data_len=rx.lesen(UartBuff)) {
+        // Kein verspätetes Rechteck aus einem vorherigen Kameramodus auswerten.
+        if(data_len>=7)return false;
+@@ 253 5
+    if (int data_len=rx.lesen(UartBuff)) {
+@@ 259 0
+        if(data_len<10)return false;
+@@ 263 2
+        cx = UartBuff[6] << 8 | UartBuff[7];
+        cy = UartBuff[8];
+@@ 282 5
+    if (int data_len=rx.lesen(UartBuff)) {
+        // Kein verspätetes Rechteck aus einem vorherigen Kameramodus auswerten.
+        if(data_len>=7)return false;
+@@ 304 5
+    if (int data_len=rx.lesen(UartBuff)) {
+        // Kein verspätetes Rechteck aus einem vorherigen Kameramodus auswerten.
+        if(data_len>=7)return false;
