@@ -1,3 +1,5 @@
+@@ 10 1
+    for (size_t i = 0; i < cmd.length(); i++) {
 @@ 24 1
         Serial1.setRxBufferSize(12288);
         Serial1.begin(460800, SERIAL_8N1, rx_pin, tx_pin);

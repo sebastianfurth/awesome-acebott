@@ -4,7 +4,7 @@
 struct Empfang {
  uint8_t daten[8192],kopf[9],ki[256];
  uint16_t pos=0,n=0,anz=0;
- uint32_t zeit=0,fehler=0;
+ uint32_t zeit=0,kiZeit=0,fehler=0;
  void (*bild)(const uint8_t*,size_t)=nullptr;
  void reset(){pos=0;anz=0;}
  void byteIn(uint8_t b,uint32_t t){
@@ -33,7 +33,8 @@ struct Empfang {
    if(kopf[2]=='J'){
     if(n>=100 && daten[0]==255 && daten[1]==216 && daten[n-2]==255 && daten[n-1]==217 && bild)bild(daten,n);
    }else{
-    if(anz && anz>=ki[0]+1)anz=0;
+    if(anz && (anz>=ki[0]+1 || t-kiZeit>250))anz=0;
+    kiZeit=t;
     if(anz+n>sizeof ki){anz=0;fehler++;return;}
     memcpy(ki+anz,daten,n);anz+=n;
    }

@@ -3,7 +3,7 @@
 static inline bool appPaket(int n,int aktion,int geraet){
  if(n<10 || n>120)return false;
  if(aktion==3 || aktion==4 || aktion==5)return true;
- if(n<11)return false;
+ if(n<11 || (aktion!=1 && aktion!=2))return false;
  if(aktion==1 && (geraet==2 || geraet==3 || geraet==12 || geraet==13 || geraet==35 || (geraet>=41&&geraet<=43)))return n>=13;
  return true;
 }

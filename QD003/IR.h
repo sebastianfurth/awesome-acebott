@@ -25,6 +25,7 @@ static void liesIR(){
  maske=ref.muster(ir,maske);
  irLinks=ir[0];irMitte=ir[1];irRechts=ir[2];irBits=maske;
 }
+static uint32_t weissZeit=0;
 static int hellSpanne[3],dunkelSpanne[3];
 static bool aufnahme(int* dest,int* spanne){
  int sum[3]={},lo[]={4095,4095,4095},hi[3]={};
@@ -48,7 +49,7 @@ static void kalibriere(int taste){
    }
    return;
  }
- if(taste=='H'){weiss=aufnahme(mess.hell,hellSpanne);kalStatus=weiss?1:2;Serial.println(weiss?"Hell OK":"Hell instabil");}
+ if(taste=='H'){weiss=aufnahme(mess.hell,hellSpanne);weissZeit=millis();kalStatus=weiss?1:2;Serial.println(weiss?"Hell OK":"Hell instabil");}
  if(taste=='D'){
    if(!weiss || !aufnahme(mess.dunkel,dunkelSpanne) || !mess.stabil(hellSpanne,dunkelSpanne)){kalStatus=weiss?3:0;Serial.println("Kontrast zu gering oder instabil. Nicht gespeichert.");return;}
    kalStatus=5;Preferences p;
@@ -69,6 +70,7 @@ static void irTaste(int taste){
  kalibriere(taste);
 }
 static void irMonitor(){
+ if(weiss && millis()-weissZeit>90000){weiss=false;kalStatus=0;}
  if(millis()-letzteMessung>=30){liesIR();letzteMessung=millis();}
  if(diagnose && millis()-letzterBericht>=300){
    Serial.printf("IR %d %d %d | %d%d%d\n",ir[0],ir[1],ir[2],maske>>2,(maske>>1)&1,maske&1);letzterBericht=millis();

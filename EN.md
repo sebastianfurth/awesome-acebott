@@ -9,3 +9,8 @@ An independent family project for the QD001 ESP32 Car Shield V2.0 with the QD003
 5. Connect to ESP32_QD003 (default 12345678, change before compiling if desired). Use Smart Car or [the local page](http://192.168.4.1/), one video stream at a time. Test on a clear floor with an adult. Watch the vehicle directly. It can reverse and the video lags. Start on a dark stripe with the middle sensor active and select track 2.
 
 [Measurements and limitations](TESTS.md) · [Print a test track](Strecke.html) · [German guide](README.md)
+
+
+### Infrared remote (experimental in v1.1)
+
+With the app disconnected and no calibration or colour test running, aim the QD001 V2 remote at the receiver on GPIO 4. Hold an arrow to drive or rotate, or hold 1 / 3 to strafe left / right. Release to stop. A single packet cannot start motion. After about 190 ms without repeats the controller commands a stop. The app takes priority. Remotes with identical codes can also move the vehicle. Only simulated remote signals have been tested so far.

@@ -9,6 +9,7 @@ bool irKal;
 int irLinks,irMitte,irRechts,irBits,kalStatus,probe;
 enum {Left_Line,Center_Line,Right_Line};
 int analogRead(int pin){return probe+20*pin;}
+uint32_t millis(){return 123;}
 void delay(int){}
 #include "kal.h"
 int main(){

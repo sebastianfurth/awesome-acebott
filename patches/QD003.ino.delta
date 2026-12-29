@@ -14,8 +14,11 @@ static int schildAusgabe=-1;
 @@ 9 1
 #define Yservo_PIN     26 // Camera height
 @@ 91 6
-@@ 99 1
-char buffer[121];
+@@ 98 4
+#include "AppEmpfang.h"
+static AppEmpfang appRx;
+@@ 130 11
+unsigned char readBuffer(int i){return appRx.daten[i];}
 @@ 160 0
 static bool trocken=false;
 static Ziel ziel;
@@ -48,9 +51,11 @@ static void servoTick(){
  if(angle==neigung)Serial.printf("Servo Ziel %d Grad, %d us\n",angle,Yservo.readMicroseconds());
 }
 #include "IR.h"
+#include "Empfaenger.h"
 #include "Kartenbild.h"
 @@ 166 0
     ladeIR();
+    Fern::begin();
 @@ 184 1
     bool apOK = WiFi.softAP(ssid, password, 5);  // Create a Wi-Fi access point with SSID as ssid, password as password, and maximum number of connections as 5
 @@ 186 0
@@ -114,7 +119,7 @@ static void kameraTick(){
     }
     if(trocken && !testing && key=='U')setNeigung(105);
     if(trocken && !testing && key=='C')setNeigung(90);
-    if(!testing && key=='X'){trocken=true;Acebott.Move(Stop,0);Serial.println("Test ohne Fahrt");}
+    if(!testing && key=='X'){Fern::tick(true,true);trocken=true;Acebott.Move(Stop,0);Serial.println("Test ohne Fahrt");}
     if(!testing)irTaste(key);
     if(diagnose){irMonitor();RXpack_func();return;}
     if (!testing && (key=='W' ||key=='B')) {
@@ -197,7 +202,7 @@ void Color_Tracking_Task(){
     bool passt=farbe==0 || (farbe==1 && tag.equalsIgnoreCase("Red")) ||
               (farbe==2 && tag.equalsIgnoreCase("Green")) || (farbe==3 && tag.equalsIgnoreCase("Blue"));
     if(passt && tag.length() && !tag.equalsIgnoreCase("None")){
-      if((w>=32 && h>=32) || hatKI)kiTreffer();
+      if((w>=32 && h>=32) || (hatKI && ziel.anzahl>=2))kiTreffer();
       position(x,acb_canmv.getY(),w,h);melden(tag);
       kurs=ziel.bild(x,w,h,millis());
       if(trocken)Serial.printf("Ziel t=%lu x=%d h=%d Kurs=%d\n",millis(),ziel.x,ziel.h,(int)kurs);
@@ -297,6 +302,9 @@ static void tonTick(){
  int hz=toene[k][note];
  if(hz)tone(Buzzer,hz);else noTone(Buzzer);
  tonStart=millis();tonDauer=(k==3?300:500)*dauern[k][note++];
+@@ 641 1
+        speeds = appTempo(val);
+@@ 647 1
 @@ 650 3
     if(diagnose){
       Serial.printf("App Aktion=%d Geraet=%d Wert=%d\n",action,device,readBuffer(12));
@@ -308,6 +316,12 @@ static void tonTick(){
     }
     if(trocken)Serial.printf("Aktion %d Geraet %d Wert %d\n",action,device,readBuffer(12));
     if(action==2 && device!=CMD_Take_Stop)return;
+    if(action==CMD_STANDBY || device==CMD_Take_Stop){
+      Acebott.Move(Stop,0);tonAus();blickGerade();
+      richtung=0;irModus=0;liveModus=0;function_mode=STANDBY;
+      karteReset();lichtStart=false;
+      Serial.println("Stopp");acb_canmv.Default_menu();return;
+    }
     if(action==CMD_RUN && device>=41 && device<=43 &&
        (function_mode==COLOR_TRACKING || function_mode==COLOR_RECOG || function_mode==TRAFFIC_IDENT)){
       lichtStart=true;return;
@@ -323,7 +337,7 @@ static void tonTick(){
       else Serial.printf("Regler %u -> %d Grad (gesperrt)\n",readBuffer(12),kameraWinkel(readBuffer(12)));
       return;
     }
-    if(action==CMD_RUN && device==13){speeds=readBuffer(12);return;}
+    if(action==CMD_RUN && device==13){speeds=appTempo(readBuffer(12));return;}
     if(action==CMD_RUN && ((device==30 && function_mode==QR_CODE) ||
        (device==31 && function_mode==BARCODE) || (device==32 && function_mode==DIGITAL_RECOG) ||
        (device==34 && function_mode==IMAGE_RECOG) || (device==39 && function_mode==FACE_RECOG)))return;
@@ -331,6 +345,8 @@ static void tonTick(){
     if(action==CMD_RUN && device==CMD_Traffic_identification && function_mode==TRAFFIC_IDENT)return;
     if(action==CMD_RUN && device==CMD_Color_tracking && function_mode==COLOR_TRACKING && farbe==readBuffer(12))return;
     if(action==CMD_RUN && device>=30 && device<=39){
+      if(meldungen)xQueueReset(meldungen);
+      if(felder)xQueueReset(felder);
       karteReset();acb_canmv.rx.anz=0;
     }
     if((action==CMD_TRACK_1 && function_mode==TRACK_1) ||
@@ -360,11 +376,6 @@ static void tonTick(){
       function_mode=STANDBY;irModus=0;
       acb_canmv.Default_menu();
     }else Acebott.Move(Stop,0);
-    if(action==CMD_STANDBY || device==CMD_Take_Stop){
-      function_mode=STANDBY;tonAus();
-      Serial.println("Stopp");
-      acb_canmv.Default_menu();return;
-    }
 @@ 656 15
             if(!trocken)runModule(device);
 @@ 690 2
@@ -382,13 +393,14 @@ static void tonTick(){
             schilderFahrt=Schilder();schildAusgabe=-1;
             if(!trocken)setNeigung(90);
             lichtStart=true;function_mode = TRAFFIC_IDENT;
-@@ 738 0
-            function_mode = STANDBY;
+@@ 737 6
 @@ 754 0
+    Fern::tick(true,trocken);
     appAktiv=true;kalAuftrag=0;
     if(farbTest.exchange(false)) acb_canmv.Default_menu();
-@@ 759 2
-    st=false;
+@@ 757 7
+    appRx=AppEmpfang();
+    uint8_t takte=0;
     uint32_t netzZeit=millis();
     while (client.connected()) {
       kameraTick();servoTick();tonTick();
@@ -396,20 +408,14 @@ static void tonTick(){
       if(!testing && !trocken && millis()-netzZeit>=100){
         netzZeit=millis();
         if(WiFi.softAPgetStationNum()==0)break;
+@@ 765 47
+      if(!testing && !trocken && appRx.verloren(millis(),function_mode==STANDBY && richtung.load()!=0))break;
+      if(client.available()){
+        int c=client.read();
+        if(c>=0 && appRx.byteIn((uint8_t)c,millis()))parseData();
       }
-@@ 767 0
-        if(isStart && millis()-previousMillis>500){
-          isStart=false;index_a=0;prevc=0;
-        }
-@@ 773 1
-        if (c == 200 && !isStart) // nur alleinstehendes Lebenszeichen, kein Nutzwert im Paket
-@@ 781 0
-            memset(buffer,0,sizeof buffer);
-@@ 810 1
-          if(appPaket(index_a,readBuffer(9),readBuffer(10)))parseData();
-@@ 814 2
       if (testing && millis()-started > (trocken?30000u:15000u)) break;
-      if(!diagnose && (!client.available() || index_a%16==0))functionMode();
+      if(!diagnose && (!client.available() || (++takte & 15)==0))functionMode();
       if(function_mode!=TRACK_1 && function_mode!=TRACK_2)irMonitor();
       if(client.available()==0)delay(1);
       if(trocken && testing && Serial.available()){
@@ -418,20 +424,20 @@ static void tonTick(){
         if(taste=='H'){
           uint8_t stopp[]={255,85,7,0,0,0,0,0,0,3};
           probe.write(stopp,sizeof stopp);
-        }
-      }
+@@ 814 2
       if(diagnose && Serial.available())irTaste(Serial.read());
       if (!diagnose && !trocken && Serial.available())  // If the serial port has data to read
 @@ 823 1
     Acebott.Move(Stop,0);blickGerade();tonAus();irModus=0;richtung=0;liveModus=0;
     if (testing) { probe.stop(); testing=false; }
     function_mode = STANDBY;
-    isStart = false; index_a = 0; prevc = 0;
+    Fern::tick(true,trocken);
     acb_canmv.Default_menu();
     client.stop(); appAktiv=false;  // Disconnect the client
 @@ 829 0
     irMonitor();
     int auftrag=kalAuftrag.exchange(0);
+    Fern::tick(diagnose || testing || farbTest || auftrag!=0 || weiss,trocken);
     if(auftrag && !farbTest)kalibriere(auftrag==1?'H':auftrag==3?'S':'D');
     static uint32_t letzteFarbSession=0;
     if(farbTest && !diagnose){
@@ -454,7 +460,7 @@ static void tonTick(){
         session=farbZeit.load(); last=tag; when=millis();
         bool mitte=x<=160 && x+w>=160 && y<=120 && y+h>=120 && w>=30 && h>=30;
         bool gross=(h>=180 && w>=70) || (w>=280 && h>=80);
-        if(mitte || gross){
+        if((mitte || gross) && tag.length() && !tag.equalsIgnoreCase("None")){
           kiTreffer();
           if(count<3) ++count;
           if(count>=3) melden(tag);

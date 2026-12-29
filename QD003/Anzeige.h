@@ -27,8 +27,9 @@ static const char seite[] PROGMEM=R"HTML(<!doctype html><html lang="de"><meta ch
 <button id="test">Farbtest starten</button><button id="ton">Ton einschalten</button>
 <p>Für den Farbtest die App schließen. Zeige der Kamera bei Tageslicht nacheinander eine rote, grüne und blaue Fläche in der Bildmitte. Der Test endet nach 30 Sekunden.</p>
 <p>Für andere Erkennungen die App auf einem zweiten Gerät im Bot-WLAN nutzen. Die Stimme kommt aus diesem Browser.</p>
+<details><summary>IR-Fernbedienung</summary><p>App schließen und eine Pfeiltaste kurz gedrückt halten. Links und rechts drehen den Bot. Mit 1 und 3 fährt er seitwärts. Loslassen zum Anhalten. Während der App-Steuerung, des Farbtests und der Kalibrierung ist die Fernbedienung gesperrt.</p></details>
 <section><b>Spursensoren</b><p id="ir">Warte auf Messung</p><small id="spur"></small><details><summary>Sensoren kalibrieren</summary>
-<p>App schließen und den Bot auf den Rädern stehen lassen. Zuerst alle drei Sensoren auf den hellen Untergrund stellen, danach quer auf das dunkle Spurmaterial. Bei jeder Messung kurz stillhalten.</p>
+<p>App schließen und den Bot auf den Rädern stehen lassen. Zuerst alle drei Sensoren auf den hellen Untergrund stellen, danach quer auf das dunkle Spurmaterial. Bei jeder Messung kurz stillhalten. Nach der ersten Messung bleibt die Fernbedienung bis zum Speichern oder für maximal 90 Sekunden gesperrt.</p>
 <button id="hell">1 · Weiß messen</button><button id="dunkel">2 · Schwarz messen</button>
 <p id="kal"></p><button id="standard">Standardwerte wiederherstellen</button></details></section>
 <button id="kombi">Spur 2 · Schilder aus</button>

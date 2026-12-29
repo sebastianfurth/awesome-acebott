@@ -13,6 +13,8 @@ Dieses Projekt ist für den QD001 mit **ESP32-Car-Shield V2.0**, QD003 V2, K210 
 
 [ACECode im Browser](https://acebott.com/acecode/) eignet sich für die mitgelieferten Blockprojekte. Laut [ACEBOTT-Anleitung](https://acebott.com/docs/getting-started-with-acecode/) wählt ihr den ESP32, verbindet den seriellen Port, öffnet das gewünschte Blockprojekt, wählt den Upload-Modus mit dem Programmstart-Block und ladet es hoch. Wartet auf 100 %. Der Online-Modus dient zum Debuggen.
 
+Das Originalprojekt für die App findet ihr im englischen QD003-Paket unter `ACECode(Beginner)/3.Program/8.APP_Control.sb3`. In ACECode über das Dateimenü vom Computer öffnen. Dies ist ein Rückweg zur Herstellerlektion mit originaler Kamera-Startdatei. Prüft die Servobelegung in den Blöcken vor dem Upload. In der Online-Ansicht eventuell angebotene Firmware-Updates sind für das Projekt nicht nötig.
+
 **Für dieses Projekt verwenden wir Arduino.** Der in ACECode dokumentierte Upload erzeugt Code aus Blöcken. Für den Import unseres mehrteiligen Sketches mit geänderter Kamerabibliothek haben wir dort keinen bestätigten Weg gefunden. Eine einzelne INO-Datei oder das Umbenennen in SB3 reicht dafür nicht. Auch die Funktion zum Wiederherstellen der ACECode-Online-Firmware installiert ein anderes Programm. Nach einer Blocklektion müsst ihr den Sketch erneut laden. Für Original-Kameralektionen vorher auch die originale Startdatei der SD-Karte zurückspielen.
 
 ## 1 · Projekt vorbereiten

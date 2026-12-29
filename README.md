@@ -1,6 +1,6 @@
 # Awesome ACEBOTT · QD003
 
-[English quick start](EN.md) · [Einrichtung und Rückbau](INSTALL.md) · [Was wurde getestet?](TESTS.md) · [Teststrecke zum Drucken](Strecke.html)
+[English quick start](EN.md) · [Einrichtung und Rückbau](INSTALL.md) · [Tests](TESTS.md) · [Funktionsprüfung](REVIEW.md) · [Teststrecke zum Drucken](Strecke.html)
 
 Der Roboter folgt einer roten Karte. Was sieht er dabei eigentlich? Bei unserem QD003 zeigt die Kamerataste der iOS-App jetzt das Bild der KI-Kamera. Unten im Bild sieht man, welcher der drei Bodensensoren die Linie findet. So können Kinder selbst herausfinden, warum das Auto in einer Kurve abbiegt oder stehen bleibt.
 
@@ -15,6 +15,22 @@ Ein unabhängiges Familienprojekt für **QD001 mit ESP32-Car-Shield V2.0 und QD0
 2. **Wer findet die Linie?** App schließen, im Bot-WLAN [die Sensoranzeige öffnen](http://192.168.4.1/). Den Streifen langsam unter den drei Sensoren verschieben. Wandert der ausgefüllte Punkt mit? Für die erste Fahrt den Streifen längs unter den mittleren Sensor legen. In der App **Spur 2** starten. Mit **Stopp** beenden.
 3. **Folge der Karte.** Kamera waagerecht ausrichten. Eine matte rote Karte etwa 20–25 cm entfernt mittig zeigen. Rote Farbverfolgung wählen, Karte langsam wegziehen. Der Bot kann auch rückwärts fahren. Mit Stopp beenden und mit Blau wiederholen.
 
+## Mit der mitgelieferten IR-Fernbedienung fahren
+
+**Experimentell ab v1.1.** Das QD003-App-Beispiel wertet die Handfernbedienung nicht aus. Die drei IR-Sensoren am Boden sehen nur den Untergrund. Als Vorlage für den separaten Empfänger an GPIO 4 dient die Lektion 4.2.1 des [QD001-V2-Tutorials](https://acebott.com/tutorial/).
+
+1. Auf freier Bodenfläche mit Akkus testen. App vollständig trennen, Farbtest und Kalibrierung beenden. Das iPhone darf im WLAN bleiben.
+2. Auf den IR-Empfänger des Autos zielen und eine Taste **gedrückt halten**. Ein kurzer einzelner Impuls genügt absichtlich nicht.
+3. Zum Halten loslassen. Ohne gültige Wiederholung sendet der ESP32 nach etwa 190 ms Stopp. Dazu kommt der mechanische Bremsweg. Andere Fernbedienungen mit denselben Codes können das Auto ebenfalls steuern.
+
+| Taste | Bewegung |
+|---|---|
+| ↑ / ↓ | vorwärts / rückwärts |
+| ← / → | auf der Stelle links / rechts drehen |
+| 1 / 3 | seitwärts links / rechts fahren |
+
+Die App hat Vorrang. Beim Verbinden stoppt eine laufende Fernbedienungsfahrt. Die Fernbedienung ist kein Not-Aus für App-Fahrten. Die Webseite zeigt bei einer erkannten Fahrt die Richtung. Wenn nichts passiert, Empfänger und Sichtlinie prüfen. Die Signalcodes wurden simuliert. Ein Fahrtest mit dem echten Handsender steht noch aus.
+
 ## Was ändert sich gegenüber ACEBOTT?
 
 Verglichen mit dem englischen Arduino-Beispiel `8.APP_Control` aus **QD003 Vision Module Car V2 Tutorial V1.2**. Einzelne andere ACEBOTT-Lektionen haben eigene Funktionen, die beim Hochladen das App-Programm ersetzen.
@@ -22,6 +38,7 @@ Verglichen mit dem englischen Arduino-Beispiel `8.APP_Control` aus **QD003 Visio
 | Bereich | Originalbeispiel | In diesem Projekt |
 |---|---|---|
 | Bedienung | WLAN, App, Joystick und einzelne KI-Modi | Dieselbe App, dazu eine lokale Webseite mit deutschen Meldungen, optionaler Browserstimme und Sensortest |
+| Handfernbedienung | Eigene Lektion des Basiskits | Sechs Fahrbefehle mit Zeitlimit bei getrennter App |
 | Bild | Die K210 überträgt Erkennungsdaten. Der Sketch liefert kein K210-Video an das Kamerafenster. | JPEG-Bilder mit 160 × 120 Pixeln, IR-Anzeige und Sollwinkel. Bei Bildausfall erscheint eine Ersatzgrafik. |
 | Bodensensoren | Gemeinsamer Grenzwert 2000, je nach Modus zwei oder drei Sensoren | Alle drei Sensoren, getrennte Schaltpunkte für hell und dunkel, Medianfilter, sanftere Kurven und speicherbare Kalibrierung |
 | Farbverfolgung | Direkte Reaktion auf Kameradaten, Halt nach rund 200 ms ohne Treffer | Zwei Treffer zum Start, geglättete Zielposition, kurzer Anfahrimpuls, Halt nach rund 320 ms ohne Ziel. Zusätzlich sucht der ESP32 nach zusammenhängenden roten oder blauen Karten. |

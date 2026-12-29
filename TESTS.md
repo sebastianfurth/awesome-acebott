@@ -26,3 +26,9 @@ Die Tests laufen ohne angeschlossenes Fahrzeug mit AddressSanitizer und Undefine
 ## Standtest über USB
 
 App schließen. Den ESP32 anschließen, die Räder frei halten und im seriellen Monitor 115200 Baud ohne Zeilenende auswählen. Nach dem Start **X** senden und **Test ohne Fahrt** abwarten. Erst danach mit P und Q die klassischen Spurtasten simulieren. H sendet Stopp, ! beendet die Sitzung. Die Diagnose gilt bis zum Neustart. Der Servo kann beim Start trotzdem seine Mitte anfahren. Im Normalbetrieb zuerst auf freiem Boden Stopp und die manuelle Steuerung prüfen.
+
+## v1.1 · Prüfung der Änderungen
+
+Siehe [Funktionsprüfung](REVIEW.md) für die einzelnen Betriebsarten. Die Tests für den Empfänger speisen simulierte Flanken in den Interrupt-Puffer ein. Sie brauchen keine IR-Hardware. Mit `python3 tests/testkamera.py` lassen sich zusätzlich Startdatei, Geräteauswahl, Farbprofilwechsel, Statuszeile, Datenrahmen und das zweite JPEG-Qualitätsniveau prüfen. Dabei werden nur die Hardwaremodule durch Testimplementierungen ersetzt.
+
+Der ESP32 wurde aus einem frisch erzeugten Projekt kompiliert und der Upload per Hash bestätigt. Im Stand hat er elf Testfolgen über die App-Schnittstelle mit jeweils anschließendem Stopp verarbeitet. Zu den acht oben genannten Fällen kamen Farberkennung sowie rote und blaue Verfolgung hinzu. Der Videotest lieferte 32 echte JPEGs in 7,465 Sekunden. Die simulierten App-Reglerwerte 180, 0 und 94 ergaben bei gesperrtem Servo die Sollwerte 150°, 30° und 90°. Eine körperliche Bewegung wurde dabei nicht geprüft.
